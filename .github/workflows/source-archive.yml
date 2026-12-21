@@ -1,0 +1,29 @@
+name: Verify and archive source
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Archive tracked files
+        run: |
+          mkdir -p outputs
+          git archive --format=zip --prefix=K-GEMS-Website/ --output="outputs/K-GEMS-${GITHUB_SHA}.zip" HEAD
+          cd outputs
+          sha256sum ./*.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: K-GEMS-source-${{ github.sha }}
+          path: outputs/

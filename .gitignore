@@ -1,0 +1,14 @@
+node_modules/
+.next/
+next-env.d.ts
+dist/
+public/pdf-viewer/
+out/
+.sites-runtime/
+.data/
+outputs/
+.env*
+!.env.example
+*.log
+*.tsbuildinfo
+.wrangler/

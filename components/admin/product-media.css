@@ -1,0 +1,149 @@
+.original-media-editor,
+.original-library,
+.original-asset-dialog {
+  min-width: 0;
+}
+.original-media-editor {
+  margin: 1.1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line, #bdc5cc);
+}
+.original-media-editor legend {
+  font-weight: 650;
+  padding-inline: 0.35rem;
+}
+.asset-picker-tools,
+.asset-controls,
+.asset-dialog-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  flex-wrap: wrap;
+}
+.asset-picker-tools {
+  align-items: end;
+  margin: 0.6rem 0;
+}
+.asset-picker-tools label,
+.asset-fields > label {
+  display: grid;
+  gap: 0.25rem;
+}
+.original-media-editor button,
+.original-library button,
+.original-asset-dialog button,
+.asset-replace {
+  min-height: 44px;
+  color: var(--navy, #192b43);
+  cursor: pointer;
+}
+.asset-controls button,
+.asset-replace {
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.24rem;
+  font: inherit;
+}
+.asset-controls button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.original-dropzone {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  margin: 0.8rem 0;
+  padding: 1rem;
+  border: 1px dashed #8091a4;
+}
+.original-dropzone input {
+  max-width: 100%;
+  padding: 0;
+}
+.asset-rows {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+.asset-rows > li {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 0.8rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid #c7cdd3;
+  align-items: start;
+}
+.asset-mini {
+  display: grid;
+  place-items: center;
+  border: 1px solid #c7cdd3;
+  padding: 0;
+  min-height: 54px;
+  overflow: hidden;
+}
+.asset-mini img {
+  width: 100%;
+  height: 54px;
+  object-fit: contain;
+}
+.asset-fields {
+  display: grid;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.asset-fields > label.asset-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.asset-check input {
+  width: auto;
+  min-width: 1rem;
+}
+.asset-replace {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  padding: 0 0.2rem;
+}
+.asset-replace input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  max-width: 100%;
+}
+.asset-replace:focus-within {
+  outline: 2px solid #3362a3;
+  outline-offset: 2px;
+}
+.original-asset-dialog {
+  inset: 0;
+  margin: auto;
+  width: min(42rem, 94vw);
+  max-height: 88svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--navy, #192b43);
+  background: #fafaf7;
+  border: 1px solid #9daab7;
+  padding: 1.25rem;
+}
+.original-asset-dialog::backdrop {
+  background: #12203996;
+}
+.asset-dialog-title {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.asset-dialog-title h3 {
+  overflow-wrap: anywhere;
+}
+.original-asset-dialog > video,
+.original-asset-dialog > img {
+  display: block;
+  max-height: 65svh;
+  width: 100%;
+  object-fit: contain;
+}

@@ -1,0 +1,43 @@
+{
+  "name": "k-gems-private-rebuild",
+  "version": "1.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "gsap": "^3.15.0",
+    "lucide-react": "^1.61.0",
+    "next": "16.5.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "three": "^0.186.1",
+    "@fontsource-variable/cormorant-garamond": "^5.2.0",
+    "@fontsource-variable/manrope": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "pdfjs-dist": "5.6.205",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "esbuild": "^0.27.0",
+    "@types/three": "^0.186.0",
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "tsx": "^4.20.0",
+    "prettier": "^3.6.0",
+    "@types/leaflet": "^1.9.21"
+  }
+}

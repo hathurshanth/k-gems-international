@@ -1,0 +1,137 @@
+.original-product-gallery {
+  min-width: 0;
+  max-width: 100%;
+}
+.original-gallery-stage {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+}
+.original-gallery-stage .expand-original {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: 0;
+  cursor: zoom-in;
+  padding: 0;
+}
+.original-gallery-stage .expand-original img,
+.original-gallery-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.original-product-gallery figcaption,
+.original-gallery-nav,
+.gallery-full-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.original-product-gallery figcaption {
+  overflow-wrap: anywhere;
+}
+.original-gallery-nav {
+  margin: 0.5rem 0;
+}
+.original-gallery-nav button,
+.gallery-full button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid #afb7bf;
+  min-height: 44px;
+  padding: 0.25rem 0.55rem;
+  cursor: pointer;
+}
+.original-thumbnails {
+  display: flex;
+  overflow: auto;
+  min-width: 0;
+  gap: 0.4rem;
+  padding: 0.3rem;
+}
+.original-thumbnails button {
+  position: relative;
+  flex: 0 0 58px;
+  overflow: hidden;
+  background: #f4f3ef;
+  color: #182737;
+  padding: 0;
+  min-width: 0;
+}
+.original-thumbnails button[aria-pressed="true"] {
+  border: 2px solid var(--sapphire, #264578);
+}
+.original-thumbnails img {
+  display: block;
+  width: 100%;
+  height: 48px;
+  object-fit: contain;
+}
+.gallery-video-label {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0.05rem 0.2rem;
+  font-size: 0.75rem;
+  color: #fff;
+  background: #192b43;
+}
+.original-documents {
+  margin-top: 1.25rem;
+}
+.original-documents h2 {
+  font: 500 1.65rem var(--serif);
+}
+.original-documents ul {
+  padding-left: 1.1rem;
+}
+.gallery-full {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(90rem, 100%);
+  height: 95svh;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 1rem;
+  border: 0;
+  background: #f8f8f6;
+  color: #16273a;
+  overflow: hidden;
+}
+.gallery-full::backdrop {
+  background: #0d1823bf;
+}
+.gallery-full[open] {
+  display: flex;
+  flex-direction: column;
+}
+.gallery-full-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+.gallery-full-tools strong {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+.photo-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.photo-scroll img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.photo-scroll[data-zoom="true"] img {
+  max-width: none;
+  width: 200%;
+  height: 200%;
+}
