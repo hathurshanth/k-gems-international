@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Exhibit } from "@/data/exhibition";
 import Universe from "@/components/hero/UniverseView";
+import HeroSettings from "./HeroSettings";
 import { exhibitFileError } from "@/components/hero/exhibition-media";
 import "@/components/hero/universe.css";
 import { bytesLabel, request } from "./client";
@@ -467,6 +468,7 @@ export default function ExhibitionManager() {
         </p>
       )}
       {message && <p role="status">{message}</p>}
+      {!loading && <HeroSettings rows={rows} />}
       {loading ? (
         <p role="status">Loading exhibition…</p>
       ) : (

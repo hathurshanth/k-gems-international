@@ -1,4 +1,7 @@
 import type { Exhibit } from "@/data/exhibition";
+import type { HeroConfig, HeroPosition } from "@/data/hero";
+import type { Timeline } from "./cinematic";
+import type { RefObject } from "react";
 export type Presentation = {
   kind: "model" | "render" | "photo" | "video" | "text";
   poster?: string;
@@ -41,29 +44,47 @@ const smallSlots = [
   { x: 83, y: 22, size: 26, depth: 0.55 },
   { x: 18, y: 77, size: 25, depth: 0.65 },
 ] as const;
+// Place the left-hand featured stones at the end of the loop so they
+// precede the opening centre stone when the carousel wraps.
+export function carouselOrder(rows: Exhibit[], config: HeroConfig) {
+  const bySlug = new Map(rows.map(g => [g.slug, g]));
+  const ordered = [...new Set([...config.featured, ...bySlug.keys()])]
+    .map(slug => bySlug.get(slug))
+    .filter((g): g is Exhibit => !!g);
+  const count = Math.min(ordered.length, config.positions.length);
+  const split = 1 + Math.floor(count / 2);
+  return [...ordered.slice(0, split), ...ordered.slice(count), ...ordered.slice(split, count)];
+}
+
 export function visibleGems(
   rows: Exhibit[],
   focus: number,
   compact: boolean,
   alternate = false,
+  config?: HeroConfig,
+  intro = false,
 ) {
   if (!rows.length) return [];
-  const layout = compact ? smallSlots : slots;
-  // Keep neighbouring catalogue entries around the focus as visitors move forward.
+  const layout = config?.positions ?? (compact ? smallSlots : slots);
   const n = Math.min(rows.length, layout.length);
-  const offsets = [
-    0,
-    ...Array.from({ length: n - 1 }, (_, i) =>
-      i < Math.ceil((n - 1) / 2) ? i + 1 : i - (n - 1),
-    ),
-  ];
-  return offsets.map((d, i) => {
-    const index = wrapIndex(focus + d, rows.length),
-      gem = rows[index];
+  const all = rows.map((_, i) => i);
+  // Centre, upper right, lower right, lower left, upper left.
+  // Each step shifts the window by one while retaining the other four keys.
+  const visible = Array.from({ length: n }, (_, slot) =>
+    wrapIndex(focus + (slot <= Math.floor(n / 2) ? slot : slot - n), rows.length),
+  );
+  const initial = rows.findIndex(g => g.slug === config?.initial);
+  const indices = config && intro
+    ? [...new Set([initial, ...all])].filter(i => i >= 0)
+    : visible;
+  return indices.map((index, i) => {
+    const gem = rows[index];
+    const finalIndex = visible.indexOf(index);
     return {
       gem,
       index,
-      slot: layout[i],
+      slot: layout[Math.max(0, finalIndex)] as HeroPosition,
+      finalSlot: finalIndex >= 0 ? layout[finalIndex] as HeroPosition : undefined,
       media: {
         kind: "model",
         model:
@@ -82,6 +103,8 @@ export type Gesture = {
   pointerY: number;
   turnX: number;
   turnY: number;
+  zoom?: number;
+  reset?: number;
 };
 export type StudioState = {
   entries: VisibleGem[];
@@ -91,4 +114,6 @@ export type StudioState = {
   hover: string | null;
   selected: string | null;
   rotating: boolean;
+  config: HeroConfig;
+  timeline: RefObject<Timeline>;
 };

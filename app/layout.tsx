@@ -7,6 +7,7 @@ import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import "./globals.css";
 import "./inventory.css";
+import "./midnight.css";
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: site.name,
@@ -15,7 +16,12 @@ export const metadata: Metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{
+          __html: "try{if(localStorage.getItem('kgems-theme')==='light')document.documentElement.dataset.theme='light'}catch{}",
+        }} />
+      </head>
       <body>
         <a href="#main" className="skip-link">
           Skip to content

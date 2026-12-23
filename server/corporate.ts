@@ -28,14 +28,14 @@ const founder: Founder = {
   statement: "Building a Future Through Vision, Integrity and Excellence.",
 };
 const seeds = [
-  ["heart-of-forest", "HEART OF FOREST (PVT) LTD"],
-  ["gem-bay", "GEM BAY — GEMS & JEWELLERY"],
-  ["kiyas-fashion-house", "KIYAS FASHION HOUSE"],
-  ["heart-of-nature", "HEART OF NATURE (PVT) LTD"],
   ["green-harvest", "GREEN HARVEST SOLUTION & CO (PVT) LTD"],
   ["kiyas-foundation", "KIYAS FOUNDATION"],
   ["gem-stone-capital", "GEM STONE CAPITAL (PRIVATE) LIMITED"],
+  ["gem-bay", "GEM BAY — GEMS & JEWELLERY"],
   ["kiyas-gems-international", "KIYAS GEMS INTERNATIONAL (PVT) LTD"],
+  ["heart-of-forest", "HEART OF FOREST (PVT) LTD"],
+  ["kiyas-fashion-house", "KIYAS FASHION HOUSE"],
+  ["heart-of-nature", "HEART OF NATURE (PVT) LTD"],
 ];
 export const initialCorporate: CorporateDocument = {
   revision: 0,

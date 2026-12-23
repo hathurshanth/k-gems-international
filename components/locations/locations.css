@@ -1,7 +1,7 @@
 .destination-announcement {
-  border-block: 1px solid #c1a369;
-  background: #f5f3ee;
-  color: #07152c;
+  border-block: 1px solid var(--night-line, #c1a369);
+  background: var(--night-paper, #f5f3ee);
+  color: var(--night-ink, #07152c);
 }
 .destination-strip {
   display: flex;
@@ -49,7 +49,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 5rem;
-  border-block: 1px solid #d3c8b4;
+  border-block: 1px solid var(--night-line, #d3c8b4);
   padding: 3rem 0;
 }
 .destination-editorial h3,
@@ -68,7 +68,7 @@
   height: auto;
   max-height: 75vh;
   object-fit: contain;
-  background: #f5f3ee;
+  background: var(--night-paper, #f5f3ee);
   animation: location-reveal 0.5s ease;
 }
 .destination-thumbnails {
@@ -98,8 +98,8 @@
 }
 .location-filter select {
   padding: 1rem;
-  border: 1px solid #c2b79f;
-  background: white;
+  border: 1px solid var(--night-line, #c2b79f);
+  background: var(--night-surface, white);
   max-width: 100%;
 }
 .destination-location-grid {
@@ -117,9 +117,9 @@
   gap: 0.5rem;
   text-align: left;
   padding: 1.3rem;
-  border: 1px solid #ccc4b5;
+  border: 1px solid var(--night-line, #ccc4b5);
   background: transparent;
-  color: #07152c;
+  color: var(--night-ink, #07152c);
   min-height: 44px;
   transition:
     background 0.2s,
@@ -127,7 +127,7 @@
 }
 .location-card[aria-pressed="true"] {
   border-color: #947032;
-  background: #f4f1e9;
+  background: var(--night-paper, #f4f1e9);
 }
 .location-card span {
   font-size: 0.9rem;
@@ -146,7 +146,7 @@
   height: 520px;
   width: 100%;
   z-index: 0;
-  background: #f2f1ec;
+  background: var(--night-paper, #f2f1ec);
 }
 .location-note {
   font-size: 0.85rem;
@@ -155,7 +155,7 @@
 }
 .kg-map-marker {
   background: #07152c;
-  border: 2px solid #d4af37;
+  border: 2px solid var(--night-line, #d4af37);
   color: #f4e6b7;
   text-align: center;
   border-radius: 50% 50% 50% 0;
@@ -183,7 +183,7 @@
   display: block;
   min-height: 44px;
   padding-top: 0.5rem;
-  color: #153d75;
+  color: var(--night-muted, #153d75);
 }
 .kg-map-popup img {
   object-fit: contain;
@@ -203,9 +203,9 @@
 .locations-editor textarea {
   padding: 0.8rem;
   width: 100%;
-  border: 1px solid #aaa;
-  background: white;
-  color: #07152c;
+  border: 1px solid var(--night-line, #aaa);
+  background: var(--night-surface, white);
+  color: var(--night-ink, #07152c);
 }
 .locations-editor input[type="checkbox"] {
   width: auto;

@@ -9,6 +9,7 @@ const vertexInputs = `
   varying vec3 cutPosition;
   varying vec3 cutNormal;
   varying vec3 cutEye;
+  varying vec3 cutViewRay;
 `;
 
 const quartzTrace = `
@@ -35,17 +36,17 @@ const quartzTrace = `
     );
 
     float tableBounce = exp(-120.0 * (b + 0.34) * (b + 0.34)) * (0.45 + 0.55 * cos(11.0 * a));
-    float baseAmbient = 0.08 + 0.10 * (0.5 + 0.5 * v.y);
+    float baseAmbient = 0.036 + 0.045 * (0.5 + 0.5 * v.y);
 
     float studioTerm =
       baseAmbient +
-      mix(0.24, 1.0, flags) * (
-        0.58 * strip +
-        0.92 * keyBox +
-        0.74 * rimBox +
-        0.46 * tableBounce
+      mix(0.08, 1.0, flags) * (
+        2.8 * strip +
+        5.2 * keyBox +
+        3.6 * rimBox +
+        1.4 * max(tableBounce, 0.0)
       ) +
-      0.62 * crownSpark;
+      1.8 * crownSpark;
 
     float keyDot = pow(max(dot(v, normalize(vec3(-0.56, 0.68, 0.47))), 0.0), 48.0);
     float rimDot = pow(max(dot(v, normalize(vec3(0.74, 0.30, -0.58))), 0.0), 56.0);
@@ -55,7 +56,7 @@ const quartzTrace = `
       (v.y - 0.18) * (v.y - 0.18)
     ));
 
-    return studioTerm + 0.85 * keyDot + 0.72 * rimDot + 0.55 * topDot + 0.9 * frontalSoftbox;
+    return studioTerm + 3.0 * keyDot + 2.6 * rimDot + 2.0 * topDot + 0.18 * frontalSoftbox;
   }
 
   vec3 quartzCrystalTransmission(vec3 worldNormal, vec3 viewDir, vec3 base, vec3 deepTint, float eta) {
@@ -71,7 +72,7 @@ const quartzTrace = `
 
     // Subtle edge depth tint gives clear hexagonal crystal facets crisp definition.
     vec3 tint = mix(deepTint, base, 0.25 + 0.75 * cosTheta);
-    return (1.0 - fresnel) * tint * lum;
+    return (1.0 - fresnel) * tint * (0.72 + 0.12 * lum);
   }
 `;
 
@@ -99,14 +100,15 @@ const trace = `
   vec3 gemVolumeTint(vec3 bodyColor, vec3 deepColor, float distanceScale, float pathLength) {
     float normScale = max(distanceScale, 0.15);
     float effectivePath = gemDepthBias + pathLength;
-    float depthMix = 1.0 - exp(-effectivePath / normScale);
-    float absorption = exp(-0.34 * effectivePath / normScale);
-    return mix(bodyColor, deepColor, depthMix) * absorption;
+    // Beer-Lambert attenuation keeps short paths bright and long paths saturated.
+    vec3 absorptionCoefficient = -log(clamp(deepColor, vec3(0.003), vec3(1.0)));
+    return pow(max(bodyColor, vec3(0.003)), vec3(0.32)) *
+      exp(-absorptionCoefficient * effectivePath * 0.42 / normScale);
   }
 
   vec3 cutTransmission(vec3 base, vec3 absorption, float distanceScale, float depth, float eta) {
     vec3 face = normalize(cutNormal);
-    vec3 incident = normalize(cutPosition - cutEye);
+    vec3 incident = isOrthographic ? normalize(cutViewRay) : normalize(cutPosition - cutEye);
     float cosEnter = clamp(dot(-incident, face), 0.0, 1.0);
     float f0 = pow((eta - 1.0) / (eta + 1.0), 2.0);
     float enterReflectance = f0 + (1.0 - f0) * pow(1.0 - cosEnter, 5.0);
@@ -124,8 +126,8 @@ const trace = `
     float diameter = max(cutDiameter, 0.001);
     float depthScale = max(depth, 0.5);
 
-    for (int bounce = 0; bounce < 6; bounce++) {
-      point += ray * 0.0007;
+    for (int bounce = 0; bounce < 8; bounce++) {
+      point += ray * diameter * 0.0001;
       float nearest = 1e4;
       vec3 plane = face;
       for (int i = 0; i < 96; i++) {
@@ -159,7 +161,7 @@ const trace = `
     }
 
     vec3 tailColor = gemVolumeTint(base, absorption, distanceScale, travel + 0.25);
-    radiance += 0.28 * power * tailColor * incidentGemStudio(ray, 0.35);
+    radiance += power * tailColor * (0.12 + 0.17 * incidentGemStudio(ray, 0.35));
     return radiance * gemRadianceGain;
   }
 `;
@@ -201,13 +203,14 @@ export function applyFacetTransmission(
           `#include <begin_vertex>
          cutPosition = position;
          cutNormal = normal;
-         cutEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;`,
+         cutEye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+         cutViewRay = (inverse(modelViewMatrix) * vec4(0.0, 0.0, -1.0, 0.0)).xyz;`,
         );
       const transmission = THREE.ShaderChunk.transmission_fragment.replace(
         "material.transmissionAlpha = mix(",
         `vec3 internalLight = cutTransmission(diffuseColor.rgb, material.attenuationColor,
           material.attenuationDistance, material.thickness, material.ior);
-         transmitted.rgb = mix(transmitted.rgb, internalLight, 0.78);
+         transmitted.rgb = internalLight;
          material.transmissionAlpha = mix(`,
       );
       shader.fragmentShader = shader.fragmentShader
@@ -217,16 +220,18 @@ export function applyFacetTransmission(
           "#include <opaque_fragment>",
           `vec3 viewNormal = normalize(geometryNormal);
          vec3 viewDirection = normalize(geometryViewDir);
-         vec3 studioReflectionDirection = normalize(reflect(-viewDirection, viewNormal));
+         vec3 studioReflectionDirection = inverseTransformDirection(reflect(-viewDirection, viewNormal), viewMatrix);
          float studioReflection = gemStudioLight(studioReflectionDirection);
          float viewFacing = clamp(dot(viewNormal, viewDirection), 0.0, 1.0);
          float surfaceF0 = pow((material.ior - 1.0) / (material.ior + 1.0), 2.0);
          float surfaceReflection = mix(surfaceF0, 1.0, pow(1.0 - viewFacing, 5.0));
-         outgoingLight += vec3(1.0, 0.99, 0.97) * surfaceReflection * studioReflection;
+         // Use the same studio for internal and surface rays, avoiding a second
+         // environment reflection that veils the table with an opaque grey patch.
+         outgoingLight = totalDiffuse + vec3(1.0, 0.99, 0.97) * surfaceReflection * (studioReflection / (1.0 + 0.24 * studioReflection)) * 0.46;
          #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => "kg-vault-facet-transmission-v5";
+    mat.customProgramCacheKey = () => "kg-vault-facet-transmission-v6";
   });
 }
 

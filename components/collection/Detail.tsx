@@ -126,7 +126,7 @@ export default function Detail({ initial }: { initial: Gemstone | null }) {
               </ul>
             </section>
           ) : null}
-          <div className="actions">
+          <div className="actions product-enquiry-actions">
             <a className="btn primary" href={requestLink(gem)}>
               {action.label}
             </a>

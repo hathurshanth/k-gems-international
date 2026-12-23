@@ -78,8 +78,17 @@ export default function Portal({
           ].includes(k)),
   );
   return (
-    <>
+    <div className="admin-layout">
       <div className="portal-navigation wrap">
+        <nav aria-label="Administration workspace" className="admin-sections">
+          <p className="eyebrow">Workspace</p>
+          {modules.map((k) => (
+            <button key={k} type="button" aria-current={section === k ? "page" : undefined}
+              onClick={() => { select(k); setError(""); }}>
+              {names[k]}
+            </button>
+          ))}
+        </nav>
         <label>
           Administration workspace
           <select
@@ -103,6 +112,7 @@ export default function Portal({
           Sign out
         </button>
       </div>
+      <div className="admin-content">
       {error && <p role="alert">{error}</p>}
       {["overview", "gemstones", "jewellery", "pricing"].includes(section) ? (
         <Workspace
@@ -160,6 +170,7 @@ export default function Portal({
           section={section as import("./Operations").Operation}
         />
       )}
-    </>
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { navigation } from "@/lib/site";
 import "@/components/corporate/corporate.css";
 import BrandMark from "./BrandMark";
@@ -45,7 +45,7 @@ export default function Header() {
       }
     };
     const resize = () => {
-      if (innerWidth > 960) setOpen(false);
+      if (innerWidth > 1180) setOpen(false);
       update();
     };
     update();
@@ -142,6 +142,23 @@ export default function Header() {
             ),
           )}
         </nav>
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={() => {
+            const root = document.documentElement;
+            const theme = root.dataset.theme === "dark" ? "light" : "dark";
+            root.dataset.theme = theme;
+            try {
+              localStorage.setItem("kgems-theme", theme);
+            } catch {
+              // Storage may be disabled in private browsing.
+            }
+          }}
+        >
+          <span className="to-light"><Sun size={19} /><span className="sr-only">Switch to light mode</span></span>
+          <span className="to-dark"><Moon size={19} /><span className="sr-only">Switch to dark mode</span></span>
+        </button>
       </div>
     </header>
   );

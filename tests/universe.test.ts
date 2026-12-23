@@ -2,7 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { exhibition } from "../data/exhibition";
-import { visibleGems, wrapIndex } from "../components/hero/universe";
+import { carouselOrder, visibleGems, wrapIndex } from "../components/hero/universe";
+import { defaultHero } from "../data/hero";
+
+test("the configured carousel shifts one slot at every step, including both seams", () => {
+  const ring = carouselOrder(exhibition, defaultHero);
+  for (const compact of [true, false]) {
+    const view = (i: number) =>
+      visibleGems(ring, wrapIndex(i, ring.length), compact, false, defaultHero)
+        .map(entry => entry.gem.slug);
+    assert.deepEqual(view(0), defaultHero.featured);
+    for (let i = 0; i < 25; i++) {
+      const current = view(i);
+      assert.equal(new Set(current).size, 5);
+      const next = view(i + 1);
+      const previous = view(i - 1);
+      assert.deepEqual([next[3], next[4], next[0], next[1]], [current[4], current[0], current[1], current[2]]);
+      assert.deepEqual([previous[4], previous[0], previous[1], previous[2]], [current[3], current[4], current[0], current[1]]);
+      assert.ok(!current.includes(next[2]));
+      assert.ok(!current.includes(previous[3]));
+    }
+  }
+});
 
 test("every educational exhibit maps to a distinct uploaded model and matching PNG", async () => {
   assert.equal(exhibition.length, 25);

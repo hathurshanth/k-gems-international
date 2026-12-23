@@ -1,6 +1,6 @@
 /* The catalogue uses the house typography and an ivory paper ground. */
 .catalogue-page {
-  background: #fbfaf7;
+  background: var(--night-surface, #fbfaf7);
 }
 .catalogue-index-list li {
   padding: 0.75rem 0;
@@ -68,7 +68,7 @@
   color: var(--muted);
 }
 .catalog-plate figcaption {
-  border-bottom: 1px solid #cbbf9e;
+  border-bottom: 1px solid var(--night-line, #cbbf9e);
 }
 .catalog-plate figcaption span:first-child,
 .entry-caption span:first-child {
@@ -82,7 +82,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  border-top: 1px solid #b7a57b;
+  border-top: 1px solid var(--night-line, #b7a57b);
   padding-top: 1.4rem;
   margin-bottom: 1.35rem;
 }
@@ -230,8 +230,8 @@
 }
 .entry-status strong {
   font: 600 0.73rem/1.2 var(--body);
-  color: #59431d;
-  border-right: 1px solid #c4b48c;
+  color: var(--night-muted, #59431d);
+  border-right: 1px solid var(--night-line, #c4b48c);
   padding-right: 0.65rem;
 }
 .entry-specs {
@@ -239,7 +239,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem 0.8rem;
   margin: 1rem 0;
-  border-top: 1px solid #d8d9d4;
+  border-top: 1px solid var(--night-line, #d8d9d4);
   padding-top: 0.9rem;
 }
 .entry-specs dt,
@@ -256,7 +256,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  border-block: 1px solid #d8d9d4;
+  border-block: 1px solid var(--night-line, #d8d9d4);
   margin-top: auto;
   column-gap: 0.7rem;
 }
@@ -301,7 +301,7 @@
   color: white;
 }
 .enquiry-channels .btn {
-  border-color: #cabc9a;
+  border-color: var(--night-line, #cabc9a);
   margin-bottom: 0.55rem;
 }
 .enquiry-channels .btn:hover {
@@ -314,7 +314,7 @@
 }
 .state-panel {
   padding: clamp(1.6rem, 3vw, 3rem);
-  background: #f0f1ee;
+  background: var(--night-paper, #f0f1ee);
   margin: 1.2rem 0;
 }
 .state-panel p,
@@ -333,7 +333,7 @@
   font-size: 0.83rem;
   line-height: 1.6;
   padding: 0.8rem 0;
-  border-bottom: 1px solid #cbbf9e;
+  border-bottom: 1px solid var(--night-line, #cbbf9e);
 }
 .detail-plate .detail-media {
   aspect-ratio: 0.98;
@@ -417,7 +417,7 @@
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   margin: 2rem 0;
-  border-block: 1px solid #b5a481;
+  border-block: 1px solid var(--night-line, #b5a481);
 }
 .portal-counts button {
   display: grid;
@@ -429,7 +429,7 @@
   border: 0;
 }
 .portal-counts button:hover {
-  background: #f4f5f4;
+  background: var(--night-paper, #f4f5f4);
 }
 .portal-counts span {
   font-size: 0.82rem;
@@ -479,11 +479,11 @@
   margin: 1rem 0;
   border-left: 3px solid #a34b51;
   padding: 0.75rem 1rem;
-  background: #faf0ef;
+  background: var(--night-paper, #faf0ef);
 }
 .portal-notice {
-  color: #224b3e;
-  background: #f1f6f2;
+  color: var(--night-muted, #224b3e);
+  background: var(--night-paper, #f1f6f2);
   border-color: #527965;
 }
 .portal-alert .quiet-link {
@@ -510,7 +510,7 @@
 .inventory-table thead th {
   font-weight: 600;
   color: var(--muted);
-  background: #f5f4ef;
+  background: var(--night-paper, #f5f4ef);
   vertical-align: middle;
 }
 .inventory-table th[scope="row"] {
@@ -573,7 +573,7 @@
   font-size: 0.82rem;
 }
 .row-actions .danger-text {
-  color: #922e44;
+  color: var(--night-muted, #922e44);
 }
 .bulk-bar,
 .pagination,
@@ -584,7 +584,7 @@
   gap: 0.9rem;
 }
 .bulk-bar {
-  background: #f0f3f7;
+  background: var(--night-paper, #f0f3f7);
   padding: 0.9rem;
   margin: 1rem 0;
   align-items: end;
@@ -603,7 +603,7 @@
 }
 .demo-workspace {
   margin-top: 2.5rem;
-  border-block: 1px solid #b5a481;
+  border-block: 1px solid var(--night-line, #b5a481);
   padding: 0.5rem 0;
 }
 .demo-workspace summary {
@@ -631,9 +631,9 @@
   max-height: 90dvh;
   margin: auto;
   padding: clamp(1.5rem, 3vw, 2.5rem);
-  border: 1px solid #ab9665;
+  border: 1px solid var(--night-line, #ab9665);
   color: var(--ink);
-  background: #fffefa;
+  background: var(--night-surface, #fffefa);
 }
 .portal-dialog::backdrop {
   background: rgba(5, 18, 38, 0.55);
@@ -692,7 +692,7 @@
   min-width: 0;
   padding: 0.95rem;
   border: 1px solid var(--line);
-  background: #f6f7f7;
+  background: var(--night-paper, #f6f7f7);
 }
 .editor-media-item input {
   align-content: center;
@@ -702,7 +702,7 @@
 }
 .editor-media-item input::file-selector-button {
   padding: 0.48rem 0.55rem;
-  border: 1px solid #b5c3d5;
+  border: 1px solid var(--night-line, #b5c3d5);
   margin-right: 0.5rem;
 }
 .file-info {
@@ -717,7 +717,7 @@
   object-fit: contain;
   width: 100%;
   border: 1px solid var(--line);
-  background: white;
+  background: var(--night-surface, white);
 }
 .document-proof {
   margin-top: 0.5rem;
@@ -762,7 +762,7 @@
 }
 .editor-save {
   justify-content: flex-end;
-  border-top: 1px solid #b5a481;
+  border-top: 1px solid var(--night-line, #b5a481);
   padding-top: 1rem;
 }
 .editor-save > span {
@@ -996,9 +996,9 @@
 
 .entry-status .sold-badge {
   display: inline-block;
-  color: #513f21;
-  background: #faf5e8;
-  border: 1px solid #aa956a;
+  color: var(--night-muted, #513f21);
+  background: var(--night-paper, #faf5e8);
+  border: 1px solid var(--night-line, #aa956a);
   padding: 0.25rem 0.6rem;
   font-size: 0.76rem;
   letter-spacing: 0.12em;
@@ -1009,7 +1009,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-block: 1rem;
-  border-bottom: 1px solid var(--line, #c9cbd0);
+  border-bottom: 1px solid var(--line, var(--night-line, #c9cbd0));
 }
 .portal-navigation label,
 .operation label,
@@ -1023,16 +1023,16 @@
   width: 100%;
   min-height: 44px;
   padding: 0.55rem 0.7rem;
-  border: 1px solid #a7b1bf;
-  background: white;
-  color: #132943;
+  border: 1px solid var(--night-line, #a7b1bf);
+  background: var(--night-surface, white);
+  color: var(--night-ink, #132943);
   border-radius: 0;
 }
 .editor-shell fieldset,
 .editor-section,
 .operation-row {
   min-width: 0;
-  border: 1px solid #c9cdd3;
+  border: 1px solid var(--night-line, #c9cdd3);
   padding: 1rem;
   margin-block: 0.8rem;
 }
@@ -1072,6 +1072,6 @@
 }
 .price-line {
   margin: 0.6rem 0;
-  color: #243e5b;
+  color: var(--night-muted, #243e5b);
   font-weight: 600;
 }

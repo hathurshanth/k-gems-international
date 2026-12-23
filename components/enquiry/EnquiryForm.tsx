@@ -115,19 +115,22 @@ export default function EnquiryForm() {
         ?.focus(),
     );
   }
+  const submitting = useRef(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || submitting.current) return;
     const { errors: issues } = validate(fields);
     if (Object.keys(issues).length) {
       fail(issues);
       return;
     }
+    submitting.current = true;
     setBusy(true);
     report({});
     try {
       const res = await fetch("/api/enquiry", {
         method: "POST",
+        signal: AbortSignal.timeout(30000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...fields, intent, startedAt: start.current }),
       });
@@ -148,6 +151,7 @@ export default function EnquiryForm() {
         form: "Couldn’t reach K Gems. Please try again or contact us directly.",
       });
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

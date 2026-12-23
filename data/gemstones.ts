@@ -27,7 +27,7 @@ export type Gemstone = {
   category?: string;
   stones?: { name: string; role: string; weight: string; count: string }[];
   salesMode?: SalesMode;
-  prices?: Partial<Record<"LKR" | "USD", string>>;
+  prices?: Partial<Record<"LKR" | "USD" | "EUR" | "GBP" | "AED", string>>;
   gallery?: ProductMediaItem[];
   attributes?: Record<string, string>;
   linkedStudy?: string;

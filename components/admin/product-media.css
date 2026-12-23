@@ -6,7 +6,7 @@
 .original-media-editor {
   margin: 1.1rem 0;
   padding: 1rem;
-  border: 1px solid var(--line, #bdc5cc);
+  border: 1px solid var(--line, var(--night-line, #bdc5cc));
 }
 .original-media-editor legend {
   font-weight: 650;
@@ -34,7 +34,7 @@
 .original-asset-dialog button,
 .asset-replace {
   min-height: 44px;
-  color: var(--navy, #192b43);
+  color: var(--navy, var(--night-ink, #192b43));
   cursor: pointer;
 }
 .asset-controls button,
@@ -71,13 +71,13 @@
   grid-template-columns: 60px minmax(0, 1fr);
   gap: 0.8rem;
   padding: 0.75rem 0;
-  border-top: 1px solid #c7cdd3;
+  border-top: 1px solid var(--night-line, #c7cdd3);
   align-items: start;
 }
 .asset-mini {
   display: grid;
   place-items: center;
-  border: 1px solid #c7cdd3;
+  border: 1px solid var(--night-line, #c7cdd3);
   padding: 0;
   min-height: 54px;
   overflow: hidden;
@@ -125,9 +125,9 @@
   max-height: 88svh;
   overflow: auto;
   overscroll-behavior: contain;
-  color: var(--navy, #192b43);
-  background: #fafaf7;
-  border: 1px solid #9daab7;
+  color: var(--navy, var(--night-ink, #192b43));
+  background: var(--night-surface, #fafaf7);
+  border: 1px solid var(--night-line, #9daab7);
   padding: 1.25rem;
 }
 .original-asset-dialog::backdrop {

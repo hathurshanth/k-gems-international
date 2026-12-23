@@ -21,6 +21,8 @@ import {
   X,
 } from "lucide-react";
 import type { Exhibit } from "@/data/exhibition";
+import { defaultHero, type HeroConfig } from "@/data/hero";
+import { cinematicPose, introPhase, type Timeline, type UniverseState } from "./cinematic";
 import ExhibitProfile from "./ExhibitProfile";
 import {
   useReducedMotionPreference,
@@ -29,6 +31,7 @@ import {
 } from "@/lib/useClientCapabilities";
 import {
   assetKey,
+    carouselOrder,
   identity,
   visibleGems,
   wrapIndex,
@@ -140,7 +143,18 @@ function Stone({
   );
 }
 
-export default function Universe({ preview }: { preview?: Exhibit }) {
+export default function Universe({ preview, heroPreview }: { preview?: Exhibit; heroPreview?: HeroConfig }) {
+  const [heroConfig, setHeroConfig] = useState(defaultHero);
+  const config = heroPreview ?? heroConfig;
+  const [intro, setIntro] = useState(false);
+  const [phase, setPhase] = useState<UniverseState>("INITIAL_LOADING");
+  const timeline = useRef<Timeline>({ time: 0, intro: false, motionTime: 0 });
+  const initialized = useRef(false);
+  const [exploring, setExploring] = useState(false);
+  const [search, setSearch] = useState("");
+  const [family, setFamily] = useState("");
+  const [colour, setColour] = useState("");
+  const [zoomLevel, setZoomLevel] = useState(1);
   const [selected, setSelected] = useState<string | null>(
       preview?.slug ?? null,
     ),
@@ -151,8 +165,8 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
   );
   const [retry, setRetry] = useState(0);
   const catalogue = useMemo(
-    () => (preview ? [preview] : records),
-    [preview, records],
+    () => (preview ? [preview] : carouselOrder(records, config)),
+    [preview, records, config],
   );
   useEffect(() => {
     if (preview) return;
@@ -165,11 +179,15 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
       if (inflight || document.hidden) return;
       inflight = true;
       try {
-        const response = await fetch("/api/exhibition", {
+        const [response, settingsResponse] = await Promise.all([fetch("/api/exhibition", {
           cache: "no-store",
           signal: controller.signal,
-        });
+        }), fetch("/api/hero-config", { cache: "no-store", signal: controller.signal })]);
         if (!response.ok) throw new Error();
+        if (settingsResponse.ok) {
+          const next: HeroConfig = await settingsResponse.json();
+          if (!ended) setHeroConfig(old => old.revision === next.revision ? old : next);
+        }
         const studies: Exhibit[] = await response.json();
         if (ended || !Array.isArray(studies)) return;
         const versions = JSON.stringify(
@@ -198,6 +216,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
     window.addEventListener("storage", refresh);
+    window.addEventListener("kg-hero-updated", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       ended = true;
@@ -205,6 +224,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("storage", refresh);
+      window.removeEventListener("kg-hero-updated", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [preview, retry]);
@@ -243,6 +263,9 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
     const open = (e: MouseEvent) => {
       if ((e.target as Element).closest('a[href="#gemstone-index"]')) {
         e.preventDefault();
+        setIntro(false);
+        timeline.current.intro = false;
+        setExploring(true);
         picker.current?.showModal();
       }
     };
@@ -252,12 +275,12 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
   const hasEntries = catalogue.length > 0;
   const focus = Math.max(
       0,
-      catalogue.findIndex((g) => g.slug === selected),
+      catalogue.findIndex((g) => g.slug === (selected ?? config.featured[0])),
     ),
     chosen = catalogue[focus]?.slug === selected ? catalogue[focus] : null;
   const entries = useMemo(
-    () => visibleGems(catalogue, focus, compact, alternate),
-    [catalogue, focus, compact, alternate],
+    () => visibleGems(catalogue, focus, compact, alternate, config, intro),
+    [catalogue, focus, compact, alternate, config, intro],
   );
   const hasGeometry = entries.some((e) => e.media.model);
   const supported = useWebGLSupport(entered && hasGeometry && !reduced);
@@ -285,16 +308,18 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
     setGpuFailed(true);
     setRotating(false);
   }, []);
-  const endIntro = useCallback(
-    () => shell.current?.closest("section")?.removeAttribute("data-opening"),
-    [],
-  );
+  const endIntro = useCallback(() => {
+    timeline.current.intro = false;
+    setIntro(false);
+  }, []);
   const choose = useCallback(
     (slug: string | null) => {
       endIntro();
       gesture.current.turnX = 0;
       gesture.current.turnY = 0;
-      setRotating(false);
+      gesture.current.zoom = 1;
+      setZoomLevel(1);
+      setRotating(!!slug);
       setAlternate(false);
       setDetails(false);
       setSelected(slug);
@@ -343,22 +368,51 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
     };
   }, []);
   useEffect(() => {
-    if (preview || !entered || !hasEntries || reduced) return;
-    const host = shell.current?.closest("section");
-    if (!host) return;
-    try {
-      if (sessionStorage.getItem("kg-universe-intro")) return;
-      sessionStorage.setItem("kg-universe-intro", "1");
-    } catch {
+    if (preview || !entered || !hasEntries || initialized.current || loadState !== "ready") return;
+    if (reduced || saver || selected || exploring || !config.introEnabled) {
+      initialized.current = true;
       return;
     }
-    host.setAttribute("data-opening", "true");
-    const id = setTimeout(() => host.removeAttribute("data-opening"), 3150);
-    return () => {
-      clearTimeout(id);
-      host.removeAttribute("data-opening");
+    const startFrame = requestAnimationFrame(() => {
+      initialized.current = true;
+      timeline.current = { time: 0, intro: true, motionTime: 0 };
+      setIntro(true);
+    });
+    return () => cancelAnimationFrame(startFrame);
+  }, [preview, entered, hasEntries, reduced, saver, selected, exploring, config.introEnabled, loadState, heroPreview]);
+  useEffect(() => {
+    let frame = 0, last = 0;
+    const draw = (now: number) => {
+      const dt = last ? (now - last) / 1000 : 0;
+      last = now;
+      const clock = timeline.current;
+      clock.intro = intro && !reduced;
+      if (visible && !paused && !reduced && !exploring) {
+        clock.motionTime += dt * (selected ? 0.18 : 1);
+        if (clock.intro) clock.time += dt;
+      }
+      if (intro && reduced) endIntro();
+      if (clock.intro) {
+        setPhase(introPhase(clock.time, config.duration));
+        if (clock.time >= config.duration) endIntro();
+      }
+      for (const [index, entry] of entries.entries()) {
+        const target = targets.current.get(entry.gem.slug)?.closest<HTMLElement>(".universe-position");
+        if (!target) continue;
+        const pose = cinematicPose(index, entry.finalSlot, clock, config);
+        target.style.setProperty("--x", pose.x + "%");
+        target.style.setProperty("--y", pose.y + "%");
+        target.style.setProperty("--size", pose.size + "%");
+        target.style.opacity = String(pose.opacity);
+        target.dataset.opacity = String(pose.opacity);
+        target.dataset.depth = String(pose.depth);
+        target.inert = pose.opacity < 0.1;
+      }
+      if (visible && !paused && !reduced && !exploring) frame = requestAnimationFrame(draw);
     };
-  }, [preview, entered, hasEntries, reduced]); // Only the first visible collection starts the introduction.
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [entries, intro, visible, paused, reduced, exploring, selected, config, endIntro]);
   useEffect(() => {
     const el = stage.current,
       region = shell.current?.closest("section");
@@ -486,7 +540,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
   }
   function keys(e: ReactKeyboardEvent) {
     if (
-      (e.target as Element).closest("dialog") ||
+      (e.target as Element).closest("dialog, input, select, textarea") ||
       !catalogue.length ||
       e.altKey ||
       e.ctrlKey ||
@@ -495,6 +549,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
       return;
     if (
       rotating &&
+      (e.target as Element).closest("[data-primary=true]") &&
       active3D &&
       ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(e.key)
     ) {
@@ -516,14 +571,21 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
     () => ({
       entries,
       active: visible,
-      paused,
+      paused: paused || reduced || exploring,
       compact,
       hover,
       selected: chosen?.slug ?? null,
       rotating,
+      config,
+      timeline,
     }),
-    [entries, visible, paused, compact, hover, chosen?.slug, rotating],
+    [entries, visible, paused, reduced, exploring, compact, hover, chosen?.slug, rotating, config],
   );
+  const state: UniverseState = loadState === "loading" && !preview ? "INITIAL_LOADING" : paused ? "PAUSED" :
+    details ? "FULL_DETAILS_OPEN" : exploring ? "GEMSTONE_EXPLORER" : chosen ? "GEMSTONE_SELECTED" :
+    intro ? phase : !gpu ? "FALLBACK_MODE" : "FINAL_FIVE_SETTLED";
+  const filtered = catalogue.filter(g => (!search || (g.name + " " + g.profile.species).toLowerCase().includes(search.toLowerCase())) &&
+    (!family || g.family === family) && (!colour || g.colour.toLowerCase().includes(colour)));
   return (
     <div
       className="universe-exhibit"
@@ -531,6 +593,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
       onKeyDown={keys}
       role="region"
       aria-label="Interactive gemstone collection"
+      data-universe-state={state}
     >
       <div className="universe-edition">
         <span>Mineral studies</span>
@@ -539,7 +602,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
           className="index-trigger"
           data-hero-control=""
           type="button"
-          onClick={() => picker.current?.showModal()}
+          onClick={() => { endIntro(); setExploring(true); picker.current?.showModal(); }}
         >
           Gemstone index ↗
         </button>
@@ -548,6 +611,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
           data-hero-control=""
           className="gem-index"
           aria-labelledby="gem-index-title"
+          onClose={() => setExploring(false)}
         >
           <div className="index-heading">
             <h2 id="gem-index-title">Gemstone index</h2>
@@ -559,8 +623,14 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
               <X size={20} />
             </button>
           </div>
+          <div className="index-filters">
+            <label>Search gemstones<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name or mineral species" /></label>
+            <label>Mineral family<select value={family} onChange={e => setFamily(e.target.value)}><option value="">All families</option>{[...new Set(catalogue.map(g => g.family))].sort().map(f => <option key={f}>{f}</option>)}</select></label>
+            <label>Colour<select value={colour} onChange={e => setColour(e.target.value)}><option value="">All colours</option>{["blue", "green", "red", "pink", "violet", "purple", "yellow", "orange", "colourless", "white"].map(c => <option key={c}>{c}</option>)}</select></label>
+          </div>
+          <p role="status">{filtered.length === 1 ? "1 gemstone" : filtered.length + " gemstones"} {filtered.length < catalogue.length && <button type="button" className="story-link" onClick={() => { setColour(""); setFamily(""); setSearch(""); }}>Clear filters</button>}</p>
           <div className="index-grid">
-            {catalogue.map((g, i) => (
+            {filtered.map((g) => (
               <button
                 key={g.slug}
                 onClick={() => {
@@ -575,7 +645,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
                   );
                 }}
               >
-                <small>{String(i + 1).padStart(2, "0")}</small>
+                <Image unoptimized src={g.poster} width={64} height={64} alt="" loading="lazy" />
                 {g.name}
               </button>
             ))}
@@ -584,11 +654,13 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
       </div>
       <div
         className="universe-stage"
+        data-colour={(chosen ?? primary?.gem)?.colour.toLowerCase()}
         ref={stage}
         data-motion={visible && !paused && !reduced ? "on" : "off"}
         data-chosen={!!chosen}
         data-rotating={rotating && active3D}
         data-hover={!!hover}
+        data-cinematic={intro}
         onPointerDown={down}
         onPointerMove={track}
         onPointerUp={(e) => up(e)}
@@ -597,6 +669,7 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
         <div className="universe-traces" aria-hidden="true">
           <i />
           <i />
+          {intro && <i />}
         </div>
         {gpu && hasGeometry && (
           <Studio
@@ -631,6 +704,11 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
             {String(catalogue.length).padStart(2, "0")} <span>gemstones</span>
           </span>
           <div className="universe-tools">
+            {gpuFailed && <button type="button" onClick={() => { setGpuFailed(false); setReady(new Set()); }}>Retry 3D</button>}
+            {intro && <button type="button" onClick={endIntro}>Skip intro</button>}
+            {!intro && !reduced && !preview && <button type="button" onClick={() => {
+              choose(null); setPaused(false); timeline.current = { time: 0, intro: true, motionTime: 0 }; setIntro(true);
+            }}>Replay</button>}
             {!reduced && catalogue.length > 0 && (
               <button
                 type="button"
@@ -642,7 +720,6 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
                 }
                 title={paused ? "Resume motion" : "Pause motion"}
                 onClick={() => {
-                  endIntro();
                   setPaused((v) => !v);
                 }}
               >
@@ -706,6 +783,11 @@ export default function Universe({ preview }: { preview?: Exhibit }) {
               </dl>
               <p className="profile-summary">{chosen.profile.description}</p>
               <div className="universe-panel-actions">
+                <button className="model-control" onClick={() => close(true)}>Restore featured gems</button>
+                {active3D && <>
+                  <label className="gem-zoom">Zoom<input type="range" min="0.8" max="1.25" step="0.05" value={zoomLevel} onChange={e => { const value = Number(e.target.value); setZoomLevel(value); gesture.current.zoom = value; }} /></label>
+                  <button className="model-control" onClick={() => { gesture.current.reset = (gesture.current.reset ?? 0) + 1; setRotating(true); gesture.current.turnX = 0; gesture.current.turnY = 0; gesture.current.zoom = 1; setZoomLevel(1); }}>Reset view</button>
+                </>}
                 <button
                   className="story-link"
                   aria-expanded={details}

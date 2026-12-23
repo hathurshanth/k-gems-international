@@ -11,7 +11,8 @@ const sections = [
     /refractive|transparen|lustre|luster|birefring|pleochro|dispersion|optical/i,
   ],
   ["Formation & Origin", /formation|origin|deposit/i],
-  ["Identification", /identif|diagnos/i],
+  ["Identification", /identif|diagnos|inclusion/i],
+  ["Treatments", /treatment|enhancement/i],
   ["Uses & Care", /uses|care|clean/i],
 ] as const;
 

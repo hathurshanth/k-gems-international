@@ -59,7 +59,7 @@ export function Cards({ rows }: { rows: Gemstone[] }) {
           <h3>
             <a href={"/collection/" + g.slug}>{g.name}</a>
           </h3>
-          <p className="entry-status">
+          <p className="entry-status" data-availability={g.status}>
             {g.demo && <strong>Demo</strong>}
             {g.status === "Sold" ? (
               <strong className="sold-badge">SOLD OUT</strong>
@@ -69,6 +69,9 @@ export function Cards({ rows }: { rows: Gemstone[] }) {
           </p>
           <p className="price-line">
             {priceLabel(g)}
+            {g.certificationStatus === "Report on file" && (
+              <small className="report-badge">Report on file</small>
+            )}
             {g.video && <small> · Video</small>}
           </p>
           <dl className="entry-specs">

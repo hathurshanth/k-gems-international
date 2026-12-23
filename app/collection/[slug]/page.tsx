@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { storage } from "@/server/local";
-import { publicInventory } from "@/server/storage";
+import { productBySlug } from "@/services/products";
 import Detail from "@/components/collection/Detail";
 import Collection from "@/components/collection/Collection";
 import { site } from "@/lib/site";
@@ -23,7 +23,7 @@ const lookup = cache(async (slug: string) => {
   )
     return null;
   await connection();
-  const g = publicInventory(await storage.list()).find((g) => g.slug === slug);
+  const g = await productBySlug(storage, slug, process.env.KG_CATALOGUE_API);
   if (!g) notFound();
   return g;
 });

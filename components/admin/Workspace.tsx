@@ -698,6 +698,7 @@ export default function Workspace({
                           </td>
                           <td data-label="Availability">
                             <select
+                              data-availability={g.status}
                               aria-label={"Availability for " + g.reference}
                               value={g.status}
                               disabled={busy}

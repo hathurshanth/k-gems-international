@@ -8,6 +8,8 @@ const eslintConfig = defineConfig([
   {rules:{"@next/next/no-html-link-for-pages":"off"}},
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    "backend/**",
+    "outputs/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

@@ -1,6 +1,10 @@
 import { locationsApi } from "./locations";
+import { exhibitList, heroSettings } from "../services/exhibition";
+import { catalogue, streamMedia } from "../services/products";
+import { submitEnquiry } from "../services/enquiries";
 import { corporateApi } from "./corporate";
 import { exhibitionApi } from "./exhibition";
+import { heroConfigApi } from "./hero-config";
 import { productMediaApi } from "./product-media";
 import { extractionApi } from "./extraction";
 import { actorFor, sessionCookie } from "./accounts";
@@ -9,13 +13,7 @@ import { defaultShowroom } from "../data/showroom";
 import { intents } from "../data/commerce";
 import { inventoryStream } from "./inventory-stream";
 import { validate } from "../lib/validation";
-import {
-  type Enquiry,
-  type Settings,
-  type Store,
-  publicInventory,
-  ApiError,
-} from "./storage";
+import { type Enquiry, type Settings, type Store, ApiError } from "./storage";
 import { checkOrigin, jsonBody, limit } from "./security";
 import { adminRows, changeAvailability, edit } from "./inventory";
 import { serveMedia } from "./media";
@@ -58,7 +56,7 @@ async function enquiry(req: Request, store: Store, env: Settings) {
   const body = await jsonBody(req);
   limit(req, env, "enquiry", 5);
   const date = new Date();
-  const reference =
+  let reference =
     "KGI-ENQ-" +
     date.toISOString().slice(2, 10).replaceAll("-", "") +
     "-" +
@@ -74,7 +72,7 @@ async function enquiry(req: Request, store: Store, env: Settings) {
     ? String(body.intent)
     : "General enquiry";
   const gem = fields.gemstone
-    ? publicInventory(await store.list()).find(
+    ? (await catalogue(store, env.KG_CATALOGUE_API, req.signal)).find(
         (g) =>
           g.reference === fields.gemstone &&
           (g.status !== "Sold" || intent === "Similar items"),
@@ -129,7 +127,16 @@ async function enquiry(req: Request, store: Store, env: Settings) {
     intent,
     demo: gem?.demo,
   };
-  await store.saveEnquiry(row);
+  if (env.KG_CATALOGUE_API) {
+    reference = await submitEnquiry(
+      env.KG_CATALOGUE_API,
+      fields,
+      intent,
+      body.startedAt,
+      gem?.slug,
+    );
+    row.reference = reference;
+  } else await store.saveEnquiry(row);
   await notify(row, env);
   return success();
 }
@@ -140,12 +147,30 @@ export async function api(req: Request, store: Store, env: Settings) {
     if (!["GET", "HEAD"].includes(method)) checkOrigin(req, env);
     if (p === "/api/enquiry" && method === "POST")
       return await enquiry(req, store, env);
+    if (
+      env.KG_CATALOGUE_API &&
+      p.startsWith("/api/catalogue-media/") &&
+      ["GET", "HEAD"].includes(method)
+    )
+      return await streamMedia(
+        env.KG_CATALOGUE_API,
+        p.slice("/api/catalogue-media/".length),
+        req,
+      );
     if (p === "/api/inventory/events" && method === "GET")
-      return inventoryStream(req, store);
+      return env.KG_CATALOGUE_API
+        ? new Response(null, { status: 204 })
+        : inventoryStream(req, store);
     if (p === "/api/inventory" && method === "GET")
-      return send(publicInventory(await store.list()));
+      return send(await catalogue(store, env.KG_CATALOGUE_API, req.signal));
     if (p === "/api/exhibition" && method === "GET")
-      return await exhibitionApi(req, store, false);
+      return env.KG_EXHIBITION_API
+        ? send(await exhibitList(env.KG_EXHIBITION_API, req.signal))
+        : await exhibitionApi(req, store, false);
+    if (p === "/api/hero-config" && method === "GET")
+      return env.KG_EXHIBITION_API
+        ? send(await heroSettings(env.KG_EXHIBITION_API, req.signal))
+        : await heroConfigApi(req, store, false);
     if (p === "/api/locations" && method === "GET")
       return await locationsApi(req, store, false);
     if (p === "/api/corporate" && method === "GET")
@@ -171,6 +196,24 @@ export async function api(req: Request, store: Store, env: Settings) {
     if (p.startsWith("/api/admin/")) {
       if (!actor) throw new ApiError(401, "Sign in to continue.");
       if (
+        env.KG_EXHIBITION_API &&
+        /^\/api\/admin\/(exhibition|hero-config)(\/|$)/.test(p)
+      )
+        throw new ApiError(
+          409,
+          "Manage the exhibition in Laravel under Gemstone Universe.",
+        );
+      if (
+        env.KG_CATALOGUE_API &&
+        /^\/api\/admin\/(gems|availability|enquiries|categories|assets)(\/|$)/.test(
+          p,
+        )
+      )
+        throw new ApiError(
+          409,
+          "Manage inventory and enquiries in the Laravel administration portal.",
+        );
+      if (
         ["settings", "activity", "users"].some(
           (v) => p === "/api/admin/" + v,
         ) &&
@@ -188,6 +231,8 @@ export async function api(req: Request, store: Store, env: Settings) {
         await audit(store, actor, method + " " + p);
       return response;
     };
+    if (p === "/api/admin/hero-config")
+      return await logged(heroConfigApi(req, store, admin));
     if (
       p.startsWith("/api/admin/corporate") ||
       p.startsWith("/api/corporate-media/")

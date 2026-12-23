@@ -7,6 +7,8 @@ import {
   applyQuartzCrystalOptics,
 } from "./facetTransmission";
 import { calibrateGemAsset, getGemOptics } from "./gemOptics";
+import { createUniverseParticles } from "./UniverseParticles";
+import { smooth } from "./cinematic";
 import {
   assetKey,
   type Gesture,
@@ -29,6 +31,8 @@ type Instance = {
   shown: boolean;
   yaw: number;
   speed: number;
+  reset: number;
+  alpha: Array<{ value: number }>;
 };
 type Asset = {
   source?: Source;
@@ -125,7 +129,7 @@ function lighting(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const fill = new THREE.HemisphereLight(0xf3f6fb, 0x2b3545, 0.36);
   const key = new THREE.DirectionalLight(0xfffaf0, 1.05);
   key.position.set(-3.8, 5.4, 4.2);
-  const rim = new THREE.DirectionalLight(0xe4edff, 0.62);
+  const rim = new THREE.DirectionalLight(0xe4edff, 0.82);
   rim.position.set(4.6, 2.0, -3.4);
   scene.add(fill, key, rim);
 
@@ -182,6 +186,7 @@ function createStudio(
     loader = new GLTFLoader(),
     assets = new Map<string, Asset>(),
     instances = new Map<string, Instance>();
+  const particles = createUniverseParticles(scene);
   const right = new THREE.Vector3(),
     up = new THREE.Vector3(),
     forward = new THREE.Vector3();
@@ -211,6 +216,8 @@ function createStudio(
   const parent = stage.parentElement;
   parent?.addEventListener("pointermove", wake, { passive: true });
   parent?.addEventListener("keydown", wake);
+  parent?.addEventListener("input", wake);
+  parent?.addEventListener("click", wake);
   function load(url: string) {
     const a: Asset = {
       controller: new AbortController(),
@@ -244,6 +251,31 @@ function createStudio(
           applyFacetTransmission(object, diameter, getGemOptics(url));
         else if (url.includes("Natural_Clear_Quartz_Cluster.glb"))
           applyQuartzCrystalOptics(object);
+        // Screen-door dissolve preserves depth and avoids transparent-mesh sorting.
+        const patched = new Set<THREE.Material>();
+        object.traverse(node => {
+          if (!(node instanceof THREE.Mesh)) return;
+          for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+            if (patched.has(material)) continue;
+            patched.add(material);
+            const original = material.onBeforeCompile;
+            const cacheKey = material.customProgramCacheKey();
+            const alpha = { value: 1 };
+            material.userData.cinematicAlpha = alpha;
+            material.onBeforeCompile = (
+              shader: THREE.WebGLProgramParametersWithUniforms,
+              r: THREE.WebGLRenderer,
+            ) => {
+              original.call(material, shader, r);
+              shader.uniforms.cinematicAlpha = alpha;
+              shader.fragmentShader = "uniform float cinematicAlpha;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
+                float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233))) * 43758.5453);
+                if (grain > cinematicAlpha) discard;
+                #include <opaque_fragment>`);
+            };
+            material.customProgramCacheKey = () => cacheKey + "-dissolve-v1";
+          }
+        });
         a.source = {
           object,
           center: box.getCenter(new THREE.Vector3()),
@@ -286,7 +318,13 @@ function createStudio(
     for (const key of instances.keys()) if (!keys.has(key)) remove(key);
     for (const e of list) {
       const url = e.media.model!;
-      const a = assets.get(url) || load(url);
+      // The centre requests first. Bound concurrent decodes and progressively reveal previews.
+      let a = assets.get(url);
+      if (!a) {
+        const pending = [...assets.values()].filter(v => !v.source && !v.failed).length;
+        if (pending >= 3) continue;
+        a = load(url);
+      }
       a.used = performance.now();
       const key = assetKey(e);
       if (!instances.has(key) && a.source) {
@@ -300,12 +338,20 @@ function createStudio(
         origin.add(source.object.clone(true));
         group.add(origin);
         scene.add(group);
+        const alpha: Array<{ value: number }> = [];
+        source.object.traverse(node => {
+          if (node instanceof THREE.Mesh)
+            for (const m of Array.isArray(node.material) ? node.material : [node.material])
+              if (m.userData.cinematicAlpha) alpha.push(m.userData.cinematicAlpha);
+        });
         instances.set(key, {
           group,
           url,
           yaw: 0.28 + e.motion.phase * 0.16,
           speed: 1,
           shown: false,
+          reset: 0,
+          alpha,
         });
       }
     }
@@ -337,18 +383,22 @@ function createStudio(
     last = time;
     const age = time - start,
       limit =
-        tier >= 2 ? 1 : s.compact || tier === 1 ? 3 : 5;
+        s.timeline.current.intro && !s.compact && tier === 0 ? 25 : 5;
     const list = s.entries.filter((e) => e.media.model).slice(0, limit);
     reconcile(list);
     size(
       Math.round(stageRect.width),
       Math.round(stageRect.height),
       Math.min(
-        window.devicePixelRatio || 1,
+        tier >= 2 ? 0.85 : window.devicePixelRatio || 1,
         tier >= 2 ? 1 : s.compact || tier === 1 ? 1.35 : 2,
       ),
     );
     const input = gesture.current;
+    const cinematicTime = s.timeline.current.time * 12 / s.config.duration;
+    const cameraZoom = s.timeline.current.intro ? 1 + 0.16 * (1 - smooth(0, 3.5, cinematicTime)) : 1;
+    camera.zoom = THREE.MathUtils.damp(camera.zoom, zoom * cameraZoom, 5, dt);
+    camera.updateProjectionMatrix();
     camera.position.x = THREE.MathUtils.damp(
       camera.position.x,
       (s.entries[0]?.gem.cameraX ?? 0) + input.pointerX * 0.31,
@@ -373,40 +423,51 @@ function createStudio(
       if (!instance) continue;
       const g = instance.group;
       const entrance = opening && element?.closest(".universe-arrival");
+      const holder = element?.closest<HTMLElement>(".universe-position");
+      const opacity = Number(holder?.dataset.opacity ?? 1);
+      const revealing = s.timeline.current.intro && cinematicTime < 7.5;
+      for (const alpha of instance.alpha) alpha.value = revealing ? 1 : opacity;
+      if (e.gem.slug === s.selected && instance.reset !== (input.reset ?? 0)) {
+        instance.yaw = 0;
+        instance.reset = input.reset ?? 0;
+      }
       g.visible =
         !!element &&
+        opacity > 0.005 &&
         (!entrance || Number(getComputedStyle(entrance).opacity) > 0.82);
       if (!g.visible || !element) continue;
       const rect = element.getBoundingClientRect();
       const x =
         (rect.left - stageRect.left + (rect.width - stageRect.width) / 2) /
-        zoom;
+        camera.zoom;
       const y =
         (stageRect.top - rect.top + (stageRect.height - rect.height) / 2) /
-        zoom;
+        camera.zoom;
       const selected = e.gem.slug === s.selected,
         hover = e.gem.slug === s.hover;
       g.position
         .copy(camera.position)
-        .addScaledVector(forward, 18 - e.slot.depth * 0.6)
+        .addScaledVector(forward, 18 - Number(holder?.dataset.depth ?? e.slot.depth) * 0.6)
         .addScaledVector(right, x)
         .addScaledVector(up, y);
-      g.scale.setScalar((rect.width * 0.82 * e.gem.scale) / zoom);
+      const scale = (rect.width * 0.82 * e.gem.scale * (selected ? input.zoom ?? 1 : 1) * (revealing ? opacity : 1)) / zoom;
+      if (!instance.shown) g.scale.setScalar(scale);
+      g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, scale, 10, dt));
       instance.speed = THREE.MathUtils.damp(
         instance.speed,
-        s.paused || (selected && s.rotating)
+        s.paused || !s.config.autoRotate || (selected && s.rotating)
           ? 0
           : selected
             ? 0.12
             : hover
               ? 0.16
-              : 1,
+                : 0.72,
         6,
         dt,
       );
-      if (!s.paused)
+      if (!s.paused && s.config.autoRotate && !(selected && s.rotating))
         instance.yaw +=
-          dt * e.motion.speed * e.motion.direction * instance.speed;
+          dt * e.motion.speed * e.motion.direction * instance.speed * s.config.rotationSpeed;
       g.rotation.set(
         e.gem.tilt + (selected ? input.turnX : 0),
         e.gem.yaw + instance.yaw + (selected ? input.turnY : 0),
@@ -415,6 +476,7 @@ function createStudio(
       );
     }
     try {
+      particles.update(s.timeline.current, s.config, stageRect.width, stageRect.height, s.compact || tier > 0, renderer.getPixelRatio());
       renderer.render(scene, camera);
     } catch {
       onFail();
@@ -453,6 +515,8 @@ function createStudio(
       resize.disconnect();
       parent?.removeEventListener("pointermove", wake);
       parent?.removeEventListener("keydown", wake);
+      parent?.removeEventListener("input", wake);
+      parent?.removeEventListener("click", wake);
       canvas.removeEventListener("webglcontextlost", lost);
       for (const key of instances.keys()) remove(key);
       for (const a of assets.values()) {
@@ -461,6 +525,7 @@ function createStudio(
       }
       assets.clear();
       stopLighting();
+      particles.dispose();
       scene.clear();
       renderer.dispose();
     },

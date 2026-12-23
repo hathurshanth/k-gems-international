@@ -6,6 +6,37 @@ import { join } from "node:path";
 import { localStore } from "../server/local";
 import { exhibitionApi } from "../server/exhibition";
 import { exhibition, type Exhibit } from "../data/exhibition";
+import { heroConfigApi } from "../server/hero-config";
+import { defaultHero } from "../data/hero";
+import { visibleGems } from "../components/hero/universe";
+
+test("hero settings persist, reject duplicate studies and keep all studies selectable", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "kg-hero-"));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const url = "https://example.test/api/admin/hero-config";
+  const save = (featured: string[], admin = true) => heroConfigApi(new Request(url, {
+    method:"PATCH", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({...defaultHero, featured}),
+  }), localStore(dir), admin);
+  await assert.rejects(save(defaultHero.featured,false), {status:403});
+  await assert.rejects(save(Array(5).fill("ruby")), {status:422});
+  const featured = ["zircon", ...defaultHero.featured.slice(1)];
+  await save(featured);
+  await assert.rejects(save(featured), {status:409});
+  const saved = await (await heroConfigApi(new Request(url),localStore(dir),false)).json();
+  assert.deepEqual(saved.featured,featured);
+  for (const compact of [true,false]) {
+    for (const [i,g] of exhibition.entries()) {
+      const view = visibleGems(exhibition,i,compact,false,saved);
+      assert.equal(new Set(view.map(v=>v.gem.slug)).size,5);
+      assert.equal(view[0].gem,g);
+    }
+    const opening = visibleGems(exhibition,0,compact,false,defaultHero,true);
+    assert.equal(opening.length,25);
+    assert.equal(opening[0].gem.slug,"sapphire");
+    assert.equal(opening.filter(v=>v.finalSlot).length,5);
+  }
+});
 
 test("educational visibility, order, profile and camera settings persist independently of inventory", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "kg-study-"));

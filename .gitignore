@@ -12,3 +12,9 @@ outputs/
 *.log
 *.tsbuildinfo
 .wrangler/
+backend/database/*.sqlite*
+backend/storage/backups/
+*.sql
+*.sql.gz
+*.phar
+tsconfig.e2e.json

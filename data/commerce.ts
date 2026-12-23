@@ -54,7 +54,7 @@ export function priceLabel(row: Pick<Gemstone, "salesMode" | "prices">) {
   if (row.salesMode === "Display only") return "Display only";
   const prices = row.prices;
   if (row.salesMode === "Fixed price" && prices)
-    return (["LKR", "USD"] as const)
+      return (["LKR", "USD", "EUR", "GBP", "AED"] as const)
       .filter((c) => !!prices[c])
       .map(
         (c) =>

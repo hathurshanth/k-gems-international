@@ -30,8 +30,8 @@ const defaultProfile: GemOpticsProfile = {
 
 export const gemOpticsBySlug: Record<string, GemOpticsProfile> = {
   sapphire: {
-    bodyHex: "#1847cf",
-    attenuationHex: "#0a2585",
+    bodyHex: "#2736ef",
+    attenuationHex: "#101ca8",
     attenuationDistance: 0.85,
     depthBias: 0.28,
     ior: 1.77,
@@ -39,12 +39,12 @@ export const gemOpticsBySlug: Record<string, GemOpticsProfile> = {
     roughness: 0.036,
     envIntensity: 0.44,
     specularIntensity: 0.68,
-    radianceGain: 1.15,
+    radianceGain: 1.5,
     transmission: 0.88,
   },
   ruby: {
-    bodyHex: "#b50c27",
-    attenuationHex: "#5c0314",
+    bodyHex: "#ee174a",
+    attenuationHex: "#b40729",
     attenuationDistance: 0.82,
     depthBias: 0.28,
     ior: 1.77,
@@ -56,8 +56,8 @@ export const gemOpticsBySlug: Record<string, GemOpticsProfile> = {
     transmission: 0.82,
   },
   emerald: {
-    bodyHex: "#067d40",
-    attenuationHex: "#023d1d",
+    bodyHex: "#08b65a",
+    attenuationHex: "#02752d",
     attenuationDistance: 0.85,
     depthBias: 0.28,
     ior: 1.58,
@@ -347,15 +347,15 @@ function calibrateCutGlassMaterial(
   mat.attenuationDistance = profile.attenuationDistance;
   mat.thickness = 0.82;
   mat.ior = profile.ior;
-  mat.transmission = profile.transmission ?? defaultProfile.transmission ?? 0.52;
+  mat.transmission = 1;
   mat.roughness = profile.roughness;
   mat.flatShading = true;
   mat.metalness = 0;
-  mat.clearcoat = 0.46;
+  mat.clearcoat = 0;
   mat.clearcoatRoughness = 0.035;
   mat.specularIntensity = Math.min(0.9, profile.specularIntensity * 1.12);
   mat.specularColor.set("#ffffff");
-  mat.envMapIntensity = Math.min(1.8, Math.max(1.2, profile.envIntensity * 2.2));
+  mat.envMapIntensity = profile.envIntensity;
   mat.side = THREE.FrontSide;
   mat.needsUpdate = true;
 }
@@ -386,20 +386,19 @@ function calibrateQuartzClusterMaterial(mat: THREE.MeshStandardMaterial) {
   if (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0.2) {
     // Strip the matte roughness map so hexagonal quartz prisms refract sharp
     // internal contrast instead of blurring into flat opaque white.
-    mat.color.set("#d4dfed");
-    mat.attenuationColor.set("#6e88a6");
-    mat.attenuationDistance = 0.9;
-    mat.thickness = 0.75;
+    mat.color.set("#fafbfc");
+    mat.attenuationColor.set("#e9eff2");
+    mat.attenuationDistance = 3.5;
     mat.ior = 1.546;
     mat.roughnessMap = null;
-    mat.roughness = 0.065;
+    mat.roughness = 0.035;
     mat.normalScale.set(0.18, 0.18);
     mat.specularIntensity = 0.92;
     mat.specularColor.set("#ffffff");
     mat.envMapIntensity = 0.85;
   } else {
     // Deepen opaque mineral matrix so translucent crystal points read crisply.
-    mat.color.multiplyScalar(0.56);
+    mat.color.set("#b4b2aa");
     mat.roughness = Math.max(mat.roughness, 0.72);
     mat.envMapIntensity = 0.34;
   }

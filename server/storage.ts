@@ -140,6 +140,8 @@ export class ApiError extends Error {
   }
 }
 export interface Settings {
+  KG_CATALOGUE_API?: string;
+  KG_EXHIBITION_API?: string;
   ADMIN_PASSWORD?: string;
   OPENAI_API_KEY?: string;
   OPENAI_DOCUMENT_MODEL?: string;
